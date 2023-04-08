@@ -18,9 +18,14 @@ class Car:
         self.center = [self.position[0] + CAR_SIZE_X / 2,
                        self.position[1] + CAR_SIZE_Y / 2]
         self.alive = True
+        self.distance = 0
+        self.radars = []
 
     def draw(self, screen):
         screen.blit(self.rotated_sprite, self.position)
+        for radar in self.radars:
+            pygame.draw.line(screen, (0, 255, 0), self.center, radar[0], 1)
+            pygame.draw.circle(screen, (0, 255, 0), radar[0], 5)
 
     def check_collision(self, game_map):
         self.alive = True
@@ -33,10 +38,26 @@ class Car:
                 self.alive = False
                 return
 
+    def check_radar(self, degree, game_map):
+        length = 0
+        x = int(self.center[0])
+        y = int(self.center[1])
+        while length < 300:
+            x = int(self.center[0] + math.cos(math.radians(360 - (self.angle + degree))) * length)
+            y = int(self.center[1] + math.sin(math.radians(360 - (self.angle + degree))) * length)
+            if x < 0 or x >= WIDTH or y < 0 or y >= HEIGHT:
+                break
+            if game_map.get_at((x, y)) == BORDER_COLOR:
+                break
+            length += 1
+        dist = int(math.sqrt((x - self.center[0]) ** 2 + (y - self.center[1]) ** 2))
+        self.radars.append([(x, y), dist])
+
     def update(self, game_map):
         self.rotated_sprite = pygame.transform.rotate(self.sprite, self.angle)
         self.position[0] += math.cos(math.radians(360 - self.angle)) * SPEED
         self.position[1] += math.sin(math.radians(360 - self.angle)) * SPEED
+        self.distance += SPEED
         self.center = [int(self.position[0]) + CAR_SIZE_X / 2,
                        int(self.position[1]) + CAR_SIZE_Y / 2]
         length = 0.5 * CAR_SIZE_X
@@ -51,6 +72,21 @@ class Car:
              self.center[1] + math.sin(math.radians(360 - (self.angle - 150))) * length],
         ]
         self.check_collision(game_map)
+        self.radars.clear()
+        for d in [-90, -45, 0, 45, 90]:
+            self.check_radar(d, game_map)
+
+    def get_data(self):
+        data = [int(r[1] / 30) for r in self.radars]
+        while len(data) < 5:
+            data.append(0)
+        return data[:5]
+
+    def is_alive(self):
+        return self.alive
+
+    def get_reward(self):
+        return self.distance / (CAR_SIZE_X / 2)
 
 pygame.init()
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
