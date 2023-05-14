@@ -1,12 +1,16 @@
 import pygame
 import sys
 import math
+import neat
 
-WIDTH, HEIGHT = 1280, 720
+WIDTH, HEIGHT          = 1280, 720
 CAR_SIZE_X, CAR_SIZE_Y = 40, 60
-BORDER_COLOR = (255, 255, 255)
-SPEED = 5
-MAP_FILE = "map.png"
+BORDER_COLOR           = (255, 255, 255)
+SPEED                  = 5
+GENERATION_TIME        = 30 * 60
+MAP_FILE               = "map.png"
+CURRENT_GENERATION     = 0
+
 
 class Car:
     def __init__(self):
@@ -14,12 +18,13 @@ class Car:
         self.sprite = pygame.transform.scale(self.sprite, (CAR_SIZE_X, CAR_SIZE_Y))
         self.rotated_sprite = self.sprite
         self.position = [400.0, 625.0]
-        self.angle = 0.0
-        self.center = [self.position[0] + CAR_SIZE_X / 2,
-                       self.position[1] + CAR_SIZE_Y / 2]
-        self.alive = True
+        self.angle    = 0.0
+        self.center   = [self.position[0] + CAR_SIZE_X / 2,
+                         self.position[1] + CAR_SIZE_Y / 2]
+        self.alive    = True
         self.distance = 0
-        self.radars = []
+        self.time     = 0
+        self.radars   = [[(int(self.center[0]), int(self.center[1])), 1] for _ in range(5)]
 
     def draw(self, screen):
         screen.blit(self.rotated_sprite, self.position)
@@ -58,14 +63,15 @@ class Car:
         self.position[0] += math.cos(math.radians(360 - self.angle)) * SPEED
         self.position[1] += math.sin(math.radians(360 - self.angle)) * SPEED
         self.distance += SPEED
+        self.time     += 1
         self.center = [int(self.position[0]) + CAR_SIZE_X / 2,
                        int(self.position[1]) + CAR_SIZE_Y / 2]
         length = 0.5 * CAR_SIZE_X
         self.corners = [
-            [self.center[0] + math.cos(math.radians(360 - (self.angle + 30))) * length,
-             self.center[1] + math.sin(math.radians(360 - (self.angle + 30))) * length],
-            [self.center[0] + math.cos(math.radians(360 - (self.angle - 30))) * length,
-             self.center[1] + math.sin(math.radians(360 - (self.angle - 30))) * length],
+            [self.center[0] + math.cos(math.radians(360 - (self.angle +  30))) * length,
+             self.center[1] + math.sin(math.radians(360 - (self.angle +  30))) * length],
+            [self.center[0] + math.cos(math.radians(360 - (self.angle -  30))) * length,
+             self.center[1] + math.sin(math.radians(360 - (self.angle -  30))) * length],
             [self.center[0] + math.cos(math.radians(360 - (self.angle + 150))) * length,
              self.center[1] + math.sin(math.radians(360 - (self.angle + 150))) * length],
             [self.center[0] + math.cos(math.radians(360 - (self.angle - 150))) * length,
@@ -88,26 +94,65 @@ class Car:
     def get_reward(self):
         return self.distance / (CAR_SIZE_X / 2)
 
-pygame.init()
-screen = pygame.display.set_mode((WIDTH, HEIGHT))
-clock = pygame.time.Clock()
-game_map = pygame.transform.scale(
-    pygame.image.load(MAP_FILE).convert(), (WIDTH, HEIGHT))
-car = Car()
-while True:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            pygame.quit()
-            sys.exit()
-    if not car.alive:
-        car = Car()
-    keys = pygame.key.get_pressed()
-    if keys[pygame.K_LEFT]:
-        car.angle += 5
-    if keys[pygame.K_RIGHT]:
-        car.angle -= 5
-    car.update(game_map)
-    screen.blit(game_map, (0, 0))
-    car.draw(screen)
-    pygame.display.flip()
-    clock.tick(60)
+
+def run_simulation(genomes, config):
+    global CURRENT_GENERATION
+    CURRENT_GENERATION += 1
+    nets, cars = [], []
+
+    pygame.init()
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    clock  = pygame.time.Clock()
+    game_map = pygame.transform.scale(
+                   pygame.image.load(MAP_FILE).convert(), (WIDTH, HEIGHT))
+
+    for i, g in genomes:
+        nets.append(neat.nn.FeedForwardNetwork.create(g, config))
+        g.fitness = 0
+        cars.append(Car())
+
+    counter = 0
+    while True:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit(0)
+
+        for i, car in enumerate(cars):
+            if not car.is_alive():
+                continue
+            output = nets[i].activate(car.get_data())
+            if output[0] > output[1]:
+                car.angle += 10
+            else:
+                car.angle -= 10
+
+        still_alive = 0
+        for i, car in enumerate(cars):
+            if car.is_alive():
+                still_alive += 1
+                car.update(game_map)
+                genomes[i][1].fitness += car.get_reward()
+
+        if still_alive == 0:
+            break
+        counter += 1
+        if counter == GENERATION_TIME:
+            break
+
+        screen.blit(game_map, (0, 0))
+        for car in cars:
+            if car.is_alive():
+                car.draw(screen)
+
+        pygame.display.flip()
+        clock.tick(60)
+
+
+if __name__ == "__main__":
+    config = neat.config.Config(
+        neat.DefaultGenome, neat.DefaultReproduction,
+        neat.DefaultSpeciesSet, neat.DefaultStagnation,
+        "./config.txt")
+    pop = neat.Population(config)
+    pop.run(run_simulation, 100)
