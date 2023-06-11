@@ -7,7 +7,7 @@ WIDTH, HEIGHT          = 1280, 720
 CAR_SIZE_X, CAR_SIZE_Y = 40, 60
 BORDER_COLOR           = (255, 255, 255)
 SPEED                  = 8
-GENERATION_TIME        = 30 * 60
+GENERATION_TIME        = 40 * 60
 MAP_FILE               = "map.png"
 CURRENT_GENERATION     = 0
 
