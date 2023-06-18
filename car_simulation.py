@@ -115,8 +115,9 @@ def run_simulation(genomes, config):
     while True:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pygame.quit()
-                sys.exit(0)
+                pygame.quit(); sys.exit(0)
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                pygame.quit(); sys.exit(0)
 
         for i, car in enumerate(cars):
             if not car.is_alive():
