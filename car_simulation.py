@@ -102,7 +102,10 @@ def run_simulation(genomes, config):
 
     pygame.init()
     screen = pygame.display.set_mode((WIDTH, HEIGHT))
-    clock  = pygame.time.Clock()
+    pygame.display.set_caption(f"Self Driving Car  Generation {CURRENT_GENERATION}")
+    clock      = pygame.time.Clock()
+    gen_font   = pygame.font.SysFont("Arial", 30)
+    alive_font = pygame.font.SysFont("Arial", 20)
     game_map = pygame.transform.scale(
                    pygame.image.load(MAP_FILE).convert(), (WIDTH, HEIGHT))
 
@@ -145,6 +148,11 @@ def run_simulation(genomes, config):
         for car in cars:
             if car.is_alive():
                 car.draw(screen)
+
+        t = gen_font.render(f"Generation: {CURRENT_GENERATION}", True, (0, 0, 255))
+        screen.blit(t, t.get_rect(center=(900, 450)))
+        t = alive_font.render(f"Still Alive: {still_alive}", True, (0, 0, 255))
+        screen.blit(t, t.get_rect(center=(900, 490)))
 
         pygame.display.flip()
         clock.tick(60)
