@@ -11,14 +11,18 @@ GENERATION_TIME        = 40 * 60
 MAP_FILE               = "map.png"
 CURRENT_GENERATION     = 0
 
+SPAWN_X     = 400
+SPAWN_Y     = 625
+SPAWN_ANGLE = 0
+
 
 class Car:
     def __init__(self):
         self.sprite = pygame.image.load("car.png").convert_alpha()
         self.sprite = pygame.transform.scale(self.sprite, (CAR_SIZE_X, CAR_SIZE_Y))
         self.rotated_sprite = self.sprite
-        self.position = [400.0, 625.0]
-        self.angle    = 0.0
+        self.position = [float(SPAWN_X), float(SPAWN_Y)]
+        self.angle    = float(SPAWN_ANGLE)
         self.center   = [self.position[0] + CAR_SIZE_X / 2,
                          self.position[1] + CAR_SIZE_Y / 2]
         self.alive    = True
