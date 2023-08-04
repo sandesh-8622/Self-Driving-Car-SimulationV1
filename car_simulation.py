@@ -2,6 +2,7 @@ import pygame
 import sys
 import math
 import neat
+import os
 
 WIDTH, HEIGHT          = 1280, 720
 CAR_SIZE_X, CAR_SIZE_Y = 40, 60
@@ -163,6 +164,10 @@ def run_simulation(genomes, config):
 
 
 if __name__ == "__main__":
+    for f in [MAP_FILE, "car.png", "config.txt"]:
+        if not os.path.exists(f):
+            print(f"ERROR: {f} not found!")
+            sys.exit(1)
     config = neat.config.Config(
         neat.DefaultGenome, neat.DefaultReproduction,
         neat.DefaultSpeciesSet, neat.DefaultStagnation,
