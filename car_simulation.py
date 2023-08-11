@@ -173,4 +173,6 @@ if __name__ == "__main__":
         neat.DefaultSpeciesSet, neat.DefaultStagnation,
         "./config.txt")
     pop = neat.Population(config)
-    pop.run(run_simulation, 100)
+    pop.add_reporter(neat.StdOutReporter(True))
+    pop.add_reporter(neat.StatisticsReporter())
+    pop.run(run_simulation, 1000)
